@@ -478,6 +478,18 @@ describe("looksLikeHallucinatedCompletion", () => {
 });
 
 describe("isProseDocument (don't execute a written document's code fences)", () => {
+  it("never takes a working turn with a file action for a document, however much reasoning comes before it", () => {
+    const tools = [
+      { type: "function" as const, function: { name: "bash", description: "run", parameters: { type: "object", properties: { command: { type: "string" } }, required: ["command"] } } },
+      { type: "function" as const, function: { name: "write", description: "write a file", parameters: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path", "content"] } } },
+    ];
+    const reasoning = "The survey found the silent catches and the import graph, so the guard can be written from real data now. ".repeat(4);
+    const reply = `${reasoning}\n\n\`\`\`write\npath: survey.py\nprint('survey')\n\`\`\`\n\n\`\`\`bash\npython survey.py\n\`\`\``;
+    const parsed = parseToolCalls(reply, tools);
+    expect(parsed.toolCalls.map((c) => c.function.name)).toEqual(["write", "bash"]);
+    expect(isProseDocument(parsed, reply, tools)).toBe(false);
+  });
+
   const bashTool = [{
     type: "function" as const,
     function: { name: "bash", description: "run", parameters: { type: "object", properties: { command: { type: "string" } }, required: ["command"] } },
