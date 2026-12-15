@@ -738,6 +738,9 @@ export function fabricatedToolResponseAt(text: string, tools?: ToolDef[], shown?
   return parseToolCalls(withoutReplyBlocks(head, tools, shown), tools).hasToolCalls ? cut : -1;
 }
 
+/** Harness tools that change or read files. No written answer uses their fences as examples. */
+const FILE_ACTION_TOOL = /^(write|edit|read|multiedit|write_file|edit_file|read_file|create_file|str_replace_editor|apply_patch)$/i;
+
 /**
  * Did the model write a DOCUMENT (prose with embedded code fences) rather than
  * issue tool calls? The shell-routing parser greedily turns every ```bash block
@@ -782,6 +785,12 @@ export function isProseDocument(
 ): boolean {
   if (!parsed.hasToolCalls) return false;
   if (parsed.toolCalls.length === 1) return options.longAnswers === true && isAnswerWithTrailingExample(text, tools, options.leftOut);
+  // A file action is never an example in a written answer: documents show shell commands, not ```write or
+  // ```edit blocks of the harness. A reply that holds one is a working turn that batched its steps, and its
+  // first call runs (the one-call rule and executedOnlyFirstNote tell the model the rest didn't). Live
+  // (claude-auto / pi, 2026-12-15): a ```write of a whole file and then a ```bash, after a few sentences of
+  // reasoning, came back as text twice; nothing ran, and pi ended the task.
+  if (tools && tools.length > 0 && parsed.toolCalls.some((call) => FILE_ACTION_TOOL.test(call.function.name))) return false;
   let prose = parsed.textContent ? parsed.textContent.trim() : "";
   if (text !== undefined && tools && tools.length > 0) {
     const specs = buildSpecMap(tools);
