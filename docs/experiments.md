@@ -377,10 +377,10 @@ All run with `scripts/_probe-chat.mjs` overrides; no license needed.
 - **Cost:** one long turn per size; on a credit-billed model, a costly one.
 - **Last run:** 2026-12-15, `Gpt_63_Astra_Reasoning` (hypotheses §73 F213).
 
-### E-OFFICE — what answers an entry of Word's Copilot agent, what its turns count on, how much it reads (§78)
+### E-OFFICE — what answers an entry of an Office app's Copilot agent, what its turns count on, how much it reads (§78, §82, §85)
 - **Hypothesis:** an entry of the pane's model picker reaches a model of its own when its answers differ
   from those of an ID the agent doesn't know (the agent answers any ID), and each of its turns takes one
-  unit of the allowance that Word's model contract names for it.
+  unit of the allowance that the app's model contract names for it.
 - **Run** (`pnpm build` first), one cell at a time:
   ```sh
   node scripts/office-agent-probe.mjs --contract claude-opus-5.5     # the entries' counts; no turn
@@ -391,16 +391,31 @@ All run with `scripts/_probe-chat.mjs` overrides; no license needed.
   node scripts/office-agent-probe.mjs --needle 1700000,1800000 --chat-mode on auto  # in the Chat mode: the same
   node scripts/office-agent-probe.mjs --fill 3x500000,4x100000 --chat-mode on auto  # what a conversation keeps
   node scripts/office-agent-probe.mjs --ask primes --effort none,low,max gpt-6.1-sol
+  node scripts/office-agent-probe.mjs --app excel --contract claude-opus-5  # Excel's counts; no turn
+  node scripts/office-agent-probe.mjs --app excel --ask recall claude-sonnet-5.5 auto NotAModel123
+  node scripts/office-agent-probe.mjs --app ppt --ask pong claude-opus-5.5 Opus56 NotAModel123  # which ID serves each
+  node scripts/office-agent-probe.mjs --app ppt --ask primes --effort none,low,max auto         # the level that each ran at
+  node scripts/office-agent-probe.mjs --app ppt --pause 3600 --prompt "Remember the note: K7. Reply: stored" --then "Which note?" auto
   ```
-  A model is one of the proxy's names (`/v1/models`, with or without `(word)`) or any ID to send as the
+  A model is one of the proxy's names (`/v1/models`, with or without the suffix) or any ID to send as the
   turn's `selectedModel`. `--chat-mode on|off` sends every turn in the pane's Chat mode or without it;
   without the option each model goes as the proxy sends it, so `claude-opus-5.5` and the made-up ID go in
   different modes. `--flight <name>:<value>` sends a session flight with another value, `--field <json>`
   adds fields to the chat signal, `--then <text>` sends a second turn in the conversation, `--resume <id>`
   sends into a conversation that exists, whose chat then stays in Copilot history, and `--history` lists the
   app's chats there, the user's own among them. `--contract` asks about the picker's entries, and about each
-  model named besides. `node scripts/metering.mjs` reads the same allowances from Chathub (the `…Word`
-  keys), with a turn that the throttle counts.
+  model named besides. `node scripts/metering.mjs` prints what the model contracts of the Office apps' agents
+  say of each allowance that the proxy has a model ID for, and reads Word's allowances from Chathub too (the
+  `…Word` keys), with a turn that the throttle counts; with `--contracts-only` it sends none. `--app excel`
+  asks Excel's agent with the same options: its models are sent without the Chat mode unless `--chat-mode on`
+  is given, a made-up ID is the control as for Word, and its allowances are in no map, so only the contract
+  shows them (§82 F250). `--app ppt` asks PowerPoint's agent, whose turns name the ID as `agentModelType` and
+  whose server names the ID that it serves a turn with and the level that the turn ran at: a turn's printed
+  lines have both once the server has named them (`served as PowerPoint/Sonnet55@medium`), and how many
+  outputs of each kind came. That agent keeps a conversation in the session it began in, so
+  `--pause <seconds>` between a cell's turns, which keeps the session's connection open for at least that
+  long, measures how long the agent keeps a conversation (§85 F262). `--resume` doesn't bring a conversation
+  back on this agent: a turn on another session had nothing of the conversation that it named.
 - **Read:** per turn the result, the time from its signal to the first text and to the end, the number of
   deltas that the text came in and the reasoning's length; the counts from `--contract` before and after, or
   from `metering.mjs`. A reply in the made-up ID's words says nothing about the entry; a dated question that
@@ -412,13 +427,78 @@ All run with `scripts/_probe-chat.mjs` overrides; no license needed.
 - **Cost:** one turn per cell and per `--then`, and for `--fill` one per log and one for the question, each,
   on a premium account, a unit of the entry's daily and weekly allowance when the entry is metered (Word's
   Opus 5.5 40 a day, Sonnet 5.5 80, GPT-6.2 Sol 40, Opus 5 and Opus 4.8 together 40). `auto`, `gpt-6.1-sol`,
-  `gpt-5.6` and `gpt-5.5` counted on none, and on a non-premium account no entry did (F241). Every turn
-  counts towards the account's throttle, with the `chat` backend's (F238); `--contract` doesn't (F239). With
+  `gpt-5.6` and `gpt-5.5` counted on none, and on a non-premium account no entry did (F241). On Excel's agent
+  Sonnet 5.5 has 80 a day, Opus 5.5, GPT-6.2 Sol and `gpt-6.1-sol` 40 each, and `claude-opus-5` shares 40 with
+  `Opus45` to `Opus48`; `auto`, `gpt-5.6` and `gpt-5.5` counted on none (§82 F250). Every turn of Word's
+  agent counts towards the account's throttle, with the turns of the `chat` backend (F238), and the turn
+  budget counts the other agents' turns in the same way (no throttle on those has been seen). `--contract`
+  sends no turn, and the throttle didn't count the asks of Word's contract (F239). With
   `M365_AVOID_THROTTLING=1` each turn waits for the turn budget, and a run stops at its first throttled turn
-  (exit 75). A turn left running takes its unit when it ends, so read the counts again later after a turn
-  that got no reply. The chats that a run opened are deleted from Copilot history after each cell unless
-  `--keep` is given.
-- **Last run:** 2026-12-26 (hypotheses §78).
+  (exit 75). A turn of Word's agent that is left running takes its unit when it ends (F229), so read the
+  counts again later after a turn that got no reply. The chats that a run opened are deleted from Copilot
+  history after each cell unless `--keep` is given. With a `--pause` of more than 5 s a conversation's chat is
+  deleted during the pause, 5 s after the turn before it, and the cell's next turn goes into a conversation
+  without a chat. On PowerPoint's agent the contract names 80 turns a day for Sonnet 5.5 and 40 for Opus 5.5
+  on a premium account, and 15 answered turns on each moved neither count (§85 F265).
+- **Last run:** 2026-12-29 on Word's agent (one needle turn of 3.0M characters, §85 F267; before that
+  2026-12-26, hypotheses §78), 2026-12-28 on Excel's agent (§82), 2026-12-29 on PowerPoint's agent (§85).
+
+### E-CONCURRENT — does one proxy answer clients on the `chat` backend and on the Office apps' agents at once? (§83 F257, §85 F262)
+- **Hypothesis:** each conversation has a session and a connection of its own, so requests on several
+  backends, and several conversations on one, don't wait for each other and don't get each other's replies.
+- **Before a run:** this experiment begins several conversations at the same moment, where operating
+  principle 1 of `AGENTS.md` has experiments run one conversation at a time: it measures what the proxy and
+  M365 do then. Run one command at a time, against a proxy started with `M365_AVOID_THROTTLING=1`: the runs of
+  F257 were made in that way, and no turn of them was refused by a throttle.
+- **Run:** start one proxy with every backend on, which is the default, and with `M365_AVOID_THROTTLING=1`
+  and `M365_DEBUG=1` set, then send it the requests of three clients at once, then those of four clients with
+  both of the `chat` backend's transports among them, and then those of six clients:
+  ```bash
+  node scripts/concurrent-turns.mjs --port 4141 gpt-5.5 "auto(word)" "auto(excel)"
+  node scripts/concurrent-turns.mjs --port 4141 gpt-5.5 claude-auto "auto(word)" "auto(excel)"
+  node scripts/concurrent-turns.mjs --port 4141 gpt-5.5 "auto(word)" "auto(excel)" gpt-5.5 "auto(word)" "auto(excel)"
+  ```
+  `claude-auto` goes over StreamHub in every proxy, and `gpt-5.5` over Chathub unless the proxy was started
+  with `M365_TRANSPORT=streamhub`, which sends every model of the `chat` backend over StreamHub. The second
+  command needs a premium account: M365 refuses a non-premium one `claude-auto`. For real clients, start three
+  runs of `scripts/harness-check.mjs` together, each with `--tasks=fix-bug --shim=false`,
+  `--gateway=http://127.0.0.1:4141` and its own `--harness`, `--model` and `--out`; the proxy of F257's run
+  had `M365_HARNESS_PROMPT=lean`. For PowerPoint's agent, whose conversations each keep a session, name a
+  `(ppt)` model twice: `node scripts/concurrent-turns.mjs --port 4141 --rounds 2 "gpt-6.2-sol(ppt)"
+  "gpt-6.2-sol(ppt)"` (§85 F262).
+- **Read:** each round's time against the time of the last round, in which the clients send one after another,
+  and the count of right replies: a reply is the running total of its own conversation, so one from another
+  conversation or without the history is wrong. A round at once takes as long as its longest request whatever
+  the proxy does, and as long as the last round when each request waits for the turn before it. In the proxy's
+  log, the times of the lines `Chat turn`, `Word turn`, `Excel turn` and `PowerPoint turn` of a round overlap,
+  each from its start to its `ended` line or to its conversation's next line, and the `Routing:` line after a
+  `Chat turn` line names that turn's transport. `harness-check.mjs` takes the turns, threads and Disengaged
+  turns that it prints from all that the proxy's log got during its run: the turns and threads of the `chat`
+  backend alone, and the Disengaged turns of every backend. So with three runs at once take from it whether a
+  task was solved and how long that took, and count each client's turns by their lines in the proxy's log.
+- **Cost:** 4 turns a client with the default 3 rounds, and 3 turns for each real client in F257's run;
+  `auto(word)`, `auto(excel)` and `gpt-6.2-sol(ppt)` count on no allowance.
+
+### E-HISTORY — what does the account's Copilot history hold, and what does deleting a chat do? (§83 F258)
+- **Run:** `node scripts/delete-conversations.mjs --dry-run` reads the history and deletes nothing: the
+  conversations of M365 Copilot Chat (temporary ones too), the chats of the three Office apps' agents, and how
+  many chats of other clients it would leave. No option selects only what a test made: `--since <the time
+  before the test>` takes every conversation that the history dates from that time on, whoever opened it.
+  Those are the conversations of the test, those of any other proxy on the account, and those that the user
+  had in the Copilot app, on the web or in an app's pane, also when they were opened before that time and
+  answered after it. `--since <that time> --dry-run` counts what it would take, by surface. Delete with that
+  `--since` only when nothing else has used the account from that time on and the counts are those of the
+  test's own conversations, and without `--yes`, so that the script asks first.
+- **Read:** the counts by surface before and after. For "does a conversation continue after its chat is
+  deleted": two conversations on one proxy that was started with `M365_DEBUG=1`, the chat of the second
+  deleted between their turns, then the second turn of each. For the deletion pass
+  `--only chat --since <a time between the two first turns>`, on an account that nothing else uses meanwhile,
+  once `--dry-run` with the same options has counted one conversation. For the one that the server no longer
+  has, the proxy's log says that M365 has lost the conversation's history, and its `Throttle:` line reads
+  `1/600 messages` where the line of the other conversation reads 2.
+- **Cost:** the script sends no turn, and the test of a deleted chat takes 5 on the `chat` backend. With
+  `--since` and without it, it deletes the user's own conversations too, and a deletion can't be undone:
+  delete only on an account whose owner asked for it.
 
 ---
 

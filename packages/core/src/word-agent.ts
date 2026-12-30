@@ -1,5 +1,5 @@
 import type { AugLoopClient } from "./augloop.js";
-import { OFFICE_AGENT_ANNOTATIONS, OFFICE_AGENT_APOLOGIES, type OfficeAgentApp, type OfficeAgentModel } from "./office-agent.js";
+import { OFFICE_AGENT_ANNOTATIONS, OFFICE_AGENT_APOLOGIES, type OfficeAgentWorkflowApp, type OfficeAgentModel } from "./office-agent.js";
 import type { MeteredBudget } from "./priority-access.js";
 
 // --- Word's Copilot agent: the `word` backend -----------------------------------
@@ -223,7 +223,7 @@ export const WORD_EMPTY_DOCUMENT_HTML =
 const WORD_CLIENT_FEATURES: readonly string[] = ["ChainOfActionsSegmentV1", "ChainOfActionsSearchDetailsV1", "ReviewingChanges"];
 
 /** Word, as the OfficeAgent workflow's session and turns need it (office-agent.ts). */
-export const WORD_AGENT: OfficeAgentApp = {
+export const WORD_AGENT: OfficeAgentWorkflowApp = {
   backend: "word",
   name: "Word",
   client: WORD_CLIENT,
@@ -231,6 +231,7 @@ export const WORD_AGENT: OfficeAgentApp = {
   otherBudgets: WORD_OTHER_BUDGETS,
   contractApp: "word",
   context: { clientSurface: "word-user", interactionMode: "app_read_only", clientFeatures: WORD_CLIENT_FEATURES },
+  signal: { capabilities: ["skills", "connectors", "plugins", "vertical-app"] },
   functions: { "word.get_active_document_html": WORD_EMPTY_DOCUMENT_HTML },
   history: { source: "word", productThreadType: "Word", scenario: "WordSidepaneWorkCopilot" },
 };
